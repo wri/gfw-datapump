@@ -1218,16 +1218,19 @@ class IntDistAlertsSync(Sync):
         )
         job.aux_tile_set_parameters = [
             # Create the "intensity" tile set used to make the "intensity" COG.
+            # Built from this version's default (date_conf) asset alone, which the
+            # data API uses as the first source (A) of an auxiliary tile set. Naming
+            # date_conf as an auxiliary asset as well would make it source B too,
+            # so every tile would be downloaded and read twice for no change in
+            # output.
             AuxTileSetParameters(
                 source_uri=None,
                 pixel_meaning="intensity",
                 data_type="uint8",
-                calc="(B > 0) * 55",
+                calc="(A > 0) * 55",
                 grid="10/100000",
                 union_bands=True,
                 no_data=None,
-                auxiliary_asset_pixel_meaning="date_conf",
-                auxiliary_asset_version=new_intdist_version,
                 timeout_sec=3 * 3600
             ),
         ]
