@@ -816,3 +816,10 @@ def test_int_dist_intensity_reads_date_conf_once(monkeypatch):
     assert intensity.auxiliary_asset_version is None
     assert intensity.source_uri is None
     assert intensity.calc == "(A > 0) * 55"
+
+
+def test_int_dist_intensity_skips_band_statistics(monkeypatch):
+    intensity = _aux_tile_set(_int_dist_jobs(monkeypatch), "intensity")
+
+    assert intensity.compute_stats is False
+    assert intensity.compute_histogram is False

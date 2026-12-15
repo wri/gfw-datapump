@@ -1231,6 +1231,9 @@ class IntDistAlertsSync(Sync):
                 grid="10/100000",
                 union_bands=True,
                 no_data=None,
+                # Only used to build the intensity COGs, which don't use band
+                # statistics; computing them is a full extra read of every tile.
+                compute_stats=False,
                 timeout_sec=3 * 3600
             ),
         ]
