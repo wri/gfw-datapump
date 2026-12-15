@@ -325,6 +325,9 @@ class IntegratedAlertsSync(Sync):
                     calc="(A > 0) * 55",
                     grid="10/100000",
                     no_data=None,
+                    # Only used to build the intensity COG, which doesn't use
+                    # band statistics.
+                    compute_stats=False,
                 )
             ]
 
@@ -991,6 +994,9 @@ class DISTAlertsSync(Sync):
                 calc="(B > 0) * 55",
                 grid="10/40000",
                 no_data=None,
+                # Only used to build the intensity COG, which doesn't use band
+                # statistics.
+                compute_stats=False,
                 auxiliary_asset_pixel_meaning="default",
                 auxiliary_asset_version=latest_release
             ),
