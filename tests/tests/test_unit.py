@@ -23,6 +23,7 @@ from datapump.sync.sync import (
     DeforestationAlertsSync,
     GLADLAlertsSync,
     GLADS2AlertsSync,
+    IntDistAlertsSync,
     RADDAlertsSync,
 )
 
@@ -757,3 +758,68 @@ def test_viirs_sync_no_new_alerts_builds_no_jobs(monkeypatch):
     )
 
     assert sync.ViirsSync("v20261022").build_jobs(mock_dp_config) == []
+
+
+class _FakeIntDistDataApiClient:
+    """Just enough of DataApiClient for IntDistAlertsSync.build_jobs()."""
+
+    LATEST = {
+        "gfw_integrated_alerts": "v20261215",
+        "umd_glad_dist_alerts": "v20261212",
+        "gfw_integrated_dist_alerts": "v20261214",
+    }
+
+    def get_latest_version(self, dataset):
+        return self.LATEST[dataset]
+
+    def get_dataset(self, dataset):
+        return {"versions": ["v20261213", "v20261214"]}
+
+    def get_assets(self, dataset, version):
+        return [{"asset_uri": "s3://gfw-data-lake/x/nonoverlap.tif"}]
+
+
+def _int_dist_jobs(monkeypatch):
+    monkeypatch.setattr(sync, "DataApiClient", _FakeIntDistDataApiClient)
+    monkeypatch.setattr(sync, "delete_older_versions", lambda a1, a2, a3, a4: None)
+    monkeypatch.setattr(sync, "slack_webhook", lambda *args, **kwargs: None)
+    config = DatapumpConfig(
+        analysis_version="v20261215",
+        dataset="gfw_integrated_dist_alerts",
+        dataset_version="v20261215",
+        analysis="",
+        sync=True,
+        sync_type=SyncType.gfw_integrated_dist_alerts,
+    )
+    jobs = IntDistAlertsSync("v20261215").build_jobs(config)
+    assert len(jobs) == 1
+    return jobs[0]
+
+
+def _aux_tile_set(job, pixel_meaning):
+    matches = [
+        params
+        for params in job.aux_tile_set_parameters
+        if params.pixel_meaning == pixel_meaning
+    ]
+    assert len(matches) == 1
+    return matches[0]
+
+
+def test_int_dist_intensity_reads_date_conf_once(monkeypatch):
+    intensity = _aux_tile_set(_int_dist_jobs(monkeypatch), "intensity")
+
+    # The data API makes the version's default (date_conf) asset source A of
+    # an auxiliary tile set. Naming date_conf again as an auxiliary asset would
+    # add it a second time, as source B.
+    assert intensity.auxiliary_asset_pixel_meaning is None
+    assert intensity.auxiliary_asset_version is None
+    assert intensity.source_uri is None
+    assert intensity.calc == "(A > 0) * 55"
+
+
+def test_int_dist_intensity_skips_band_statistics(monkeypatch):
+    intensity = _aux_tile_set(_int_dist_jobs(monkeypatch), "intensity")
+
+    assert intensity.compute_stats is False
+    assert intensity.compute_histogram is False

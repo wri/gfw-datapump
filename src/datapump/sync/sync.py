@@ -325,6 +325,9 @@ class IntegratedAlertsSync(Sync):
                     calc="(A > 0) * 55",
                     grid="10/100000",
                     no_data=None,
+                    # Only used to build the intensity COG, which doesn't use
+                    # band statistics.
+                    compute_stats=False,
                 )
             ]
 
@@ -941,7 +944,7 @@ class DISTAlertsSync(Sync):
         slack_webhook("INFO", f"Starting dist-alerts jobs for {self.dataset_name}/{latest_release}")
 
         job = RasterVersionUpdateJob(
-            # Current week alerts tile set
+            # Latest alerts tile set
             id=str(uuid1()),
             status=JobStatus.starting,
             dataset=self.dataset_name,
@@ -991,6 +994,9 @@ class DISTAlertsSync(Sync):
                 calc="(B > 0) * 55",
                 grid="10/40000",
                 no_data=None,
+                # Only used to build the intensity COG, which doesn't use band
+                # statistics.
+                compute_stats=False,
                 auxiliary_asset_pixel_meaning="default",
                 auxiliary_asset_version=latest_release
             ),
@@ -1185,7 +1191,7 @@ class IntDistAlertsSync(Sync):
                 v = dec_version(v)
 
         job = RasterVersionUpdateJob(
-            # Current week alerts tile set
+            # Latest alerts tile set
             id=str(uuid1()),
             status=JobStatus.starting,
             dataset=self.DATASET_NAME,
@@ -1218,16 +1224,22 @@ class IntDistAlertsSync(Sync):
         )
         job.aux_tile_set_parameters = [
             # Create the "intensity" tile set used to make the "intensity" COG.
+            # Built from this version's default (date_conf) asset alone, which the
+            # data API uses as the first source (A) of an auxiliary tile set. Naming
+            # date_conf as an auxiliary asset as well would make it source B too,
+            # so every tile would be downloaded and read twice for no change in
+            # output.
             AuxTileSetParameters(
                 source_uri=None,
                 pixel_meaning="intensity",
                 data_type="uint8",
-                calc="(B > 0) * 55",
+                calc="(A > 0) * 55",
                 grid="10/100000",
                 union_bands=True,
                 no_data=None,
-                auxiliary_asset_pixel_meaning="date_conf",
-                auxiliary_asset_version=new_intdist_version,
+                # Only used to build the intensity COGs, which don't use band
+                # statistics; computing them is a full extra read of every tile.
+                compute_stats=False,
                 timeout_sec=3 * 3600
             ),
         ]
