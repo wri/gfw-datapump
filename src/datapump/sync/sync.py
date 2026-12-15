@@ -944,7 +944,7 @@ class DISTAlertsSync(Sync):
         slack_webhook("INFO", f"Starting dist-alerts jobs for {self.dataset_name}/{latest_release}")
 
         job = RasterVersionUpdateJob(
-            # Current week alerts tile set
+            # Latest alerts tile set
             id=str(uuid1()),
             status=JobStatus.starting,
             dataset=self.dataset_name,
@@ -1191,7 +1191,7 @@ class IntDistAlertsSync(Sync):
                 v = dec_version(v)
 
         job = RasterVersionUpdateJob(
-            # Current week alerts tile set
+            # Latest alerts tile set
             id=str(uuid1()),
             status=JobStatus.starting,
             dataset=self.DATASET_NAME,
